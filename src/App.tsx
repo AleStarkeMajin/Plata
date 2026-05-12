@@ -103,7 +103,6 @@ export default function App() {
 
     const tQuery = query(
       collection(db, `users/${user.uid}/transactions`),
-      where('userId', '==', user.uid),
       orderBy('date', 'desc')
     );
     const stopTransactions = onSnapshot(tQuery, (snapshot) => {
@@ -113,7 +112,6 @@ export default function App() {
 
     const gQuery = query(
       collection(db, `users/${user.uid}/goals`),
-      where('userId', '==', user.uid),
       orderBy('createdAt', 'desc')
     );
     const stopGoals = onSnapshot(gQuery, (snapshot) => {

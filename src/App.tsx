@@ -13,7 +13,8 @@ import {
   RefreshCcw,
   LogOut,
   Wallet,
-  Settings
+  Settings,
+  Trash2
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -505,6 +506,23 @@ export default function App() {
                     </p>
                   )}
                   <div className="flex justify-end gap-2">
+                    <button 
+                      onClick={async () => {
+                        if (!user) return;
+                        if (window.confirm(`¿Estás seguro de eliminar el objetivo "${goal.name}"?`)) {
+                          try {
+                            await deleteDoc(doc(db, `users/${user.uid}/goals/${goal.id}`));
+                            toast.success('Objetivo eliminado');
+                          } catch (err) {
+                            handleFirestoreError(err, OperationType.DELETE, `users/${user.uid}/goals/${goal.id}`);
+                          }
+                        }
+                      }}
+                      className="text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-600 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Eliminar
+                    </button>
                     <button 
                       onClick={() => setSelectedGoal(goal)}
                       className="text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg transition-all"

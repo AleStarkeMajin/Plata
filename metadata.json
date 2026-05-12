@@ -1,0 +1,6 @@
+{
+  "name": "Finanzas Master",
+  "description": "Aplicación de gestión financiera personal con seguimiento de ingresos, gastos, objetivos de ahorro e integración externa de presupuestos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

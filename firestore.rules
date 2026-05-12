@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Transaction Validation ---
+    function isValidTransaction(data) {
+      return data.userId == request.auth.uid &&
+             data.amount is number && data.amount >= 0 &&
+             data.type in ['income', 'expense'] &&
+             data.allocation in ['personal', 'laboral', 'split'] &&
+             data.category is string && data.category.size() <= 100 &&
+             data.date is string && data.date.size() <= 50 &&
+             (!('currency' in data) || data.currency in ['VES', 'USD']);
+    }
+
+    // --- Goal Validation ---
+    function isValidGoal(data) {
+      return data.userId == request.auth.uid &&
+             data.name is string && data.name.size() <= 100 &&
+             data.targetAmount is number && data.targetAmount >= 0 &&
+             data.currentAmount is number && data.currentAmount >= 0 &&
+             (!('currency' in data) || data.currency in ['VES', 'USD']);
+    }
+
+    // --- Match Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      // No list for users to prevent enumeration
+      
+      match /transactions/{transactionId} {
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isSignedIn() && isOwner(userId) && isValidId(transactionId) && 
+                         isValidTransaction(incoming()) && 
+                         incoming().keys().hasAll(['userId', 'amount', 'type', 'allocation', 'category', 'date', 'createdAt']) &&
+                         incoming().createdAt == request.time;
+        allow update: if isSignedIn() && isOwner(userId) && isValidId(transactionId) && 
+                         isValidTransaction(incoming()) && 
+                         incoming().userId == existing().userId &&
+                         (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+        allow delete: if isSignedIn() && isOwner(userId);
+      }
+
+      match /goals/{goalId} {
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isSignedIn() && isOwner(userId) && isValidId(goalId) && 
+                         isValidGoal(incoming()) && 
+                         incoming().keys().hasAll(['userId', 'name', 'targetAmount', 'currentAmount', 'currency', 'createdAt']) &&
+                         incoming().createdAt == request.time;
+        allow update: if isSignedIn() && isOwner(userId) && isValidId(goalId) && 
+                         isValidGoal(incoming()) && 
+                         incoming().userId == existing().userId &&
+                         (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+        allow delete: if isSignedIn() && isOwner(userId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(settingId);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

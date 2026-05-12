@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A record of income or expense",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this transaction"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The monetary value of the transaction"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"],
+          "description": "Whether it's an inflow or outflow"
+        },
+        "allocation": {
+          "type": "string",
+          "enum": ["personal", "laboral", "split"],
+          "description": "How the amount is distributed between personal and work accounts"
+        },
+        "category": {
+          "type": "string",
+          "description": "The category (e.g., Food, Rent, Salary)"
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the transaction occurred"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional details about the transaction"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the record was created"
+        }
+      },
+      "required": ["userId", "amount", "type", "allocation", "category", "date", "createdAt"]
+    },
+    "Goal": {
+      "title": "Saving Goal",
+      "description": "A target amount to save for a specific objective",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this goal"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the goal"
+        },
+        "targetAmount": {
+          "type": "number",
+          "description": "The amount aimed for"
+        },
+        "currentAmount": {
+          "type": "number",
+          "description": "The amount already saved"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["VES", "USD"],
+          "description": "The currency of the goal"
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional target date"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the goal was defined"
+        }
+      },
+      "required": ["userId", "name", "targetAmount", "currentAmount", "currency", "createdAt"]
+    },
+    "UserSetting": {
+      "title": "User Setting",
+      "description": "User specific configurations",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "value": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "value", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Collection of income and expense records per user"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "Collection of saving goals per user"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": "UserSetting",
+      "description": "Collection of user-specific settings like exchange rate"
+    }
+  }
+}

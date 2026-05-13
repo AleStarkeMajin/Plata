@@ -343,13 +343,6 @@ export default function App() {
         </div>
         <div className="flex gap-6 items-center">
           <div className="text-right hidden sm:flex items-center gap-4">
-            <button 
-              onClick={() => setShowRateForm(true)}
-              className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-300 hover:text-slate-500"
-              title="Cambiar tasa del dólar"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
             <div>
               <p className="text-[10px] text-slate-500 uppercase font-bold tracking-widest leading-none mb-1">Saldo Total</p>
               <div className="flex flex-col items-end">
@@ -359,16 +352,24 @@ export default function App() {
             </div>
           </div>
           <div className="h-8 w-[1px] bg-slate-200 mx-2 hidden sm:block"></div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
             <button 
               onClick={() => setShowAddForm(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-indigo-100 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-indigo-100 transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
-              + Nuevo Movimiento
+              <span className="hidden sm:inline">+ Nuevo Movimiento</span>
+              <span className="sm:hidden">+ Nuevo</span>
+            </button>
+            <button 
+              onClick={() => setShowRateForm(true)}
+              className="p-2 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-xl transition-all"
+              title="Cambiar tasa del dólar"
+            >
+              <Settings className="w-5 h-5" />
             </button>
             <button 
               onClick={logout}
-              className="p-2.5 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-xl transition-all"
+              className="p-2 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-xl transition-all"
             >
               <LogOut className="w-5 h-5" />
             </button>

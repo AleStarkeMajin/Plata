@@ -358,7 +358,7 @@ export default function App() {
               className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 sm:px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-indigo-100 transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <span className="hidden sm:inline">+ Nuevo Movimiento</span>
-              <span className="sm:hidden">+ Nuevo</span>
+              <span className="sm:hidden">+ Movimiento</span>
             </button>
             <button 
               onClick={() => setShowRateForm(true)}

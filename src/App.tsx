@@ -75,9 +75,13 @@ export default function App() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [exchangeRate, setExchangeRate] = useState(USD_EXCHANGE_RATE);
 
+  const savingsGoals = useMemo(() => goals.filter(g => !g.isRecurring), [goals]);
+  const recurringPayments = useMemo(() => goals.filter(g => g.isRecurring), [goals]);
+
   // Form states
   const [showAddForm, setShowAddForm] = useState(false);
   const [showGoalForm, setShowGoalForm] = useState(false);
+  const [showRecurringForm, setShowRecurringForm] = useState(false);
   const [showRateForm, setShowRateForm] = useState(false);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
@@ -473,7 +477,7 @@ export default function App() {
               </button>
             </div>
             <div className="space-y-8">
-              {goals.map(goal => (
+              {savingsGoals.map(goal => (
                 <div key={goal.id} className="space-y-3">
                   <div className="flex justify-between text-sm items-center">
                     <div className="flex flex-col">
@@ -532,8 +536,102 @@ export default function App() {
                   </div>
                 </div>
               ))}
-              {goals.length === 0 && (
+              {savingsGoals.length === 0 && (
                 <div className="text-center py-12 text-slate-300 italic text-sm">No hay metas definidas</div>
+              )}
+            </div>
+          </div>
+
+          {/* Recurring Payments */}
+          <div className="sleek-card p-6">
+            <div className="flex justify-between items-center mb-8">
+              <h2 className="font-bold text-slate-800">Pagos Recurrentes</h2>
+              <button 
+                onClick={() => setShowRecurringForm(true)}
+                className="text-xs font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+              >
+                + Nuevo Pago
+              </button>
+            </div>
+            <div className="space-y-8">
+              {recurringPayments.map(goal => (
+                <div key={goal.id} className="space-y-3">
+                  <div className="flex justify-between text-sm items-center">
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-slate-700">{goal.name}</span>
+                      <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+                        Moneda: {goal.currency || Currency.VES}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-slate-400 font-mono text-[10px] block">
+                        {goal.currency === Currency.USD 
+                          ? `$ ${goal.currentAmount.toLocaleString()} / $ ${goal.targetAmount.toLocaleString()}`
+                          : `${formatVES(goal.currentAmount)} / ${formatVES(goal.targetAmount)}`}
+                      </span>
+                      <span className="text-indigo-400 font-mono text-[9px] font-bold">
+                        ({Math.round((goal.currentAmount / goal.targetAmount) * 100)}%)
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, (goal.currentAmount / goal.targetAmount) * 100)}%` }}
+                      className={`h-full ${goal.currentAmount >= goal.targetAmount ? 'bg-emerald-500' : 'bg-indigo-500'} rounded-full`}
+                    />
+                  </div>
+                  {goal.currency === Currency.USD && (
+                    <p className="text-[9px] text-slate-400 font-medium italic">
+                      Equivalente actual: {formatVES(goal.currentAmount * exchangeRate)} / {formatVES(goal.targetAmount * exchangeRate)}
+                    </p>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button 
+                      onClick={async () => {
+                        if (!user) return;
+                        if (window.confirm(`¿Estás seguro de eliminar el pago "${goal.name}"?`)) {
+                          try {
+                            await deleteDoc(doc(db, `users/${user.uid}/goals/${goal.id}`));
+                            toast.success('Pago eliminado');
+                          } catch (err) {
+                            handleFirestoreError(err, OperationType.DELETE, `users/${user.uid}/goals/${goal.id}`);
+                          }
+                        }
+                      }}
+                      className="text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-600 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Eliminar
+                    </button>
+                    <button 
+                      onClick={async () => {
+                        if (!user) return;
+                        if (window.confirm(`¿Ya realizaste el pago de "${goal.name}" y quieres resetearlo a cero?`)) {
+                          try {
+                            await updateDoc(doc(db, `users/${user.uid}/goals/${goal.id}`), { currentAmount: 0 });
+                            toast.success('Pago reseteado con éxito');
+                          } catch (err) {
+                            handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/goals/${goal.id}`);
+                          }
+                        }
+                      }}
+                      className="text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-600 hover:text-emerald-700 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                    >
+                      <RefreshCcw className="w-3 h-3" />
+                      Resetear
+                    </button>
+                    <button 
+                      onClick={() => setSelectedGoal(goal)}
+                      className="text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg transition-all"
+                    >
+                      Asignar Capital
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {recurringPayments.length === 0 && (
+                <div className="text-center py-12 text-slate-300 italic text-sm">No hay pagos recurrentes definidos</div>
               )}
             </div>
           </div>
@@ -631,6 +729,13 @@ export default function App() {
           <GoalModal 
             onClose={() => setShowGoalForm(false)} 
             user={user} 
+          />
+        )}
+        {showRecurringForm && (
+          <GoalModal 
+            onClose={() => setShowRecurringForm(false)} 
+            user={user} 
+            isRecurring
           />
         )}
         {showRateForm && (
@@ -1097,7 +1202,7 @@ function TransactionModal({ onClose, user, formatVES, formatUSD, convertToUSD, c
   );
 }
 
-function GoalModal({ onClose, user }: { onClose: () => void, user: User }) {
+function GoalModal({ onClose, user, isRecurring }: { onClose: () => void, user: User, isRecurring?: boolean }) {
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [current, setCurrent] = useState('0');
@@ -1114,9 +1219,10 @@ function GoalModal({ onClose, user }: { onClose: () => void, user: User }) {
         targetAmount: parseFloat(target),
         currentAmount: parseFloat(current) || 0,
         currency,
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        isRecurring: !!isRecurring
       });
-      toast.success('Objetivo creado, ¡tú puedes!');
+      toast.success(isRecurring ? 'Pago recurrente creado' : 'Objetivo creado, ¡tú puedes!');
       onClose();
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}/goals`);
@@ -1132,13 +1238,13 @@ function GoalModal({ onClose, user }: { onClose: () => void, user: User }) {
         className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden"
       >
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-xl font-bold">Nuevo Objetivo de Ahorro</h3>
+          <h3 className="text-xl font-bold">{isRecurring ? 'Nuevo Pago Recurrente' : 'Nuevo Objetivo de Ahorro'}</h3>
           <button onClick={onClose} className="p-2 hover:bg-slate-50 rounded-xl transition-colors"><XSign className="w-5 h-5 text-slate-400" /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="space-y-4">
             <div>
-              <label className="text-[10px] uppercase tracking-widest font-bold text-slate-400 block mb-1.5 ml-2">Moneda del Objetivo</label>
+              <label className="text-[10px] uppercase tracking-widest font-bold text-slate-400 block mb-1.5 ml-2">{isRecurring ? 'Moneda del Pago' : 'Moneda del Objetivo'}</label>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: Currency.USD, label: 'Dólares (USD)' },
@@ -1157,7 +1263,7 @@ function GoalModal({ onClose, user }: { onClose: () => void, user: User }) {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase tracking-widest font-bold text-slate-400 block mb-1.5 ml-2">¿Para qué quieres ahorrar?</label>
+              <label className="text-[10px] uppercase tracking-widest font-bold text-slate-400 block mb-1.5 ml-2">{isRecurring ? '¿Qué pago deseas registrar?' : '¿Para qué quieres ahorrar?'}</label>
               <input 
                 type="text" 
                 autoFocus

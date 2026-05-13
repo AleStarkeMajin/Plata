@@ -36,4 +36,5 @@ export interface Goal {
   currency: Currency;
   deadline?: string;
   createdAt: string;
+  isRecurring?: boolean;
 }
